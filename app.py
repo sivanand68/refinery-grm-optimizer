@@ -98,7 +98,9 @@ with col2:
             for model_name in ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemma-4-31b-it"]:
                 try:
                     ai_response = client.models.generate_content(model=model_name, contents=prompt)
-                    st.info(f"**AI Economist Notes *(via {model_name})*:**\n\n{ai_response.text}")
+                    # Replace $ with \$ so Streamlit never mistakes currency for math equations!
+                    clean_text = ai_response.text.replace("$", "\\$")
+                    st.info(f"**AI Economist Notes *(via {model_name})*:**\n\n{clean_text}")
                     break
                 except Exception as e:
                     time.sleep(2)
