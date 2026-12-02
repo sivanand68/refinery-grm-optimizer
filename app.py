@@ -4,9 +4,29 @@ from google import genai
 
 st.set_page_config(page_title="Refinery AI GRM Optimizer", page_icon="🛢️", layout="wide")
 st.title("🛢️ Indian Refinery Crude Assay & AI GRM Optimizer")
-st.write("Select a preset crude slate (including Integrated Petchem) or enter custom yields to calculate GRM & Net Margin.")
+st.write("Select an Indian refinery configuration, crude slate, and market prices to calculate GRM, Net Margin, and plant-specific operational insights.")
 
 client = genai.Client(api_key=st.secrets["GEMINI_API_KEY"])
+
+indian_refineries = {
+    "Jamnagar Complex (Coastal Gujarat - Ultra-High NCI, Coker & Integrated Petchem)": "Coastal Gujarat, ultra-high complexity (NCI > 14), massive Delayed Cokers, hydrocrackers, and integrated petrochemical/aromatic units; handles heavy/high-TAN/high-sulfur crudes.",
+    "Paradip Refinery (Coastal Odisha - High NCI, Coker & Petchem)": "East Coast port-based, high complexity (NCI ~12.2), Delayed Coker, INDMAX FCC, and PP/PX petchem integration; designed for heavy sour crudes.",
+    "Panipat Refinery & Petchem Complex (Inland Haryana - High NCI & Cracker)": "Inland northern India (crude via Mundra-Panipat pipeline), high complexity with Hydrocracker, Coker, and Naphtha Cracker (PE/PP/MEG).",
+    "Mathura Refinery (Inland Uttar Pradesh - High NCI & Hydrocracker)": "Inland northern India (crude via Salaya-Mathura pipeline), high complexity (~10.5+ NCI) with Hydrocracker, FCC, and strict environmental/SOx emission controls due to Taj Trapezium Zone proximity.",
+    "Bathinda Refinery & Petchem Complex (Inland Punjab - High NCI & DFCU)": "Inland northern India (crude via Mundra-Bathinda pipeline), high complexity (NCI ~12.6) with Delayed Coker, FCC, and Dual-Feed Cracker (PE/PP).",
+    "Mumbai Refinery - BPCL Mahul (Coastal Maharashtra - High NCI & Hydrocracker)": "West Coast port-based (Mahul, Mumbai), urban-constrained footprint, high complexity (~10.5 NCI) with Hydrocracker, CCR, and clean fuels (BS-VI) focus.",
+    "Mumbai Refinery - HPCL Mahul (Coastal Maharashtra - High NCI & Lube/FCC)": "West Coast port-based (Mahul, Mumbai), modernized high-complexity configuration (~10+ NCI) with Residue Upgradation, FCC, and major Lube Oil Base Stock (LOBS) integration.",
+    "Kochi Refinery (Coastal Kerala - High NCI & Petchem)": "West Coast port-based, high complexity (NCI ~10.8) with Delayed Coker, PFCCU, and Propylene Derivative Petrochemical Project (PDPP).",
+    "Mangalore Refinery / MRPL (Coastal Karnataka - High NCI & Aromatic)": "West Coast port-based, complex configuration with Delayed Coker, Hydrocrackers, PFCCU, and Aromatic complex.",
+    "Visakhapatnam Refinery (Coastal Andhra - Upgraded High NCI)": "East Coast port-based, modernized high-complexity configuration with Slurry Hydrocracking / Residue Upgradation.",
+    "Koyali / Gujarat Refinery (Inland Gujarat - High NCI)": "Inland western India, high complexity with Hydrocracker, Delayed Coker, and LAB/petchem integration.",
+    "Chennai / Manali Refinery - CPCL (Coastal Tamil Nadu - Medium NCI)": "East Coast port-based (North Chennai), medium complexity (~9.5 NCI) with Hydrocracker and FCC, historically suited for light-to-medium crudes.",
+    "Nagapattinam / Cauvery Basin Refinery (Coastal Tamil Nadu - Expanding Complex)": "East Coast Tamil Nadu (Nagapattinam), undergoing major greenfield expansion into a 9 MMTPA modern complex refinery with Residue Upgradation and Polypropylene (PP) petchem integration.",
+    "Assam Refineries - Numaligarh / NRL, Digboi, Guwahati & Bongaigaon (Inland Northeast)": "Inland Northeast India, traditionally processing sweet/waxy Assam crude (low sulfur, high pour point/wax) with Hydrocrackers/Delayed Cokers; NRL expanding via Paradip-Numaligarh imported crude pipeline.",
+    "Bina Refinery (Inland Madhya Pradesh - High NCI)": "Inland central India (crude via Vadinar-Bina pipeline), high complexity (~11.5 NCI) with Delayed Coker and Hydrocracker.",
+    "Barmer Refinery & Petchem Complex (Inland Rajasthan - High NCI & Petchem)": "Inland western India, designed for heavy/waxy Rajasthan crude + imported blend with Petchem Cracker integration.",
+    "Other / Custom Indian Refinery": "Specify custom refinery details below."
+}
 
 crude_grades = {
     "Arab_Heavy_Sour": {
@@ -49,6 +69,14 @@ crude_grades = {
 
 col1, col2 = st.columns(2)
 with col1:
+    selected_refinery = st.selectbox("Select Processing Refinery in India", list(indian_refineries.keys()))
+    if selected_refinery == "Other / Custom Indian Refinery":
+        refinery_context = st.text_input("Describe Custom Refinery (Location, NCI, Coker/Petchem units)", value="Inland Indian Refinery, 10.5 NCI with Hydrocracker")
+        refinery_label = refinery_context
+    else:
+        refinery_label = selected_refinery
+        refinery_context = indian_refineries[selected_refinery]
+
     crude_name = st.selectbox("Select Crude Grade / Configuration", list(crude_grades.keys()))
     default_cost = crude_grades[crude_name]["crude_cost_usd"]
     crude_price_usd = st.number_input("Landed Crude Cost ($ / bbl)", value=float(default_cost), step=0.5)
@@ -95,65 +123,3 @@ with col1:
         atf_price = st.number_input("ATF (Jet Fuel) Gate Price (₹ / Litre)", value=73.0, step=0.5)
         naphtha_price = st.number_input("Naphtha Gate Price (₹ / Litre)", value=53.0, step=0.5)
         lpg_price = st.number_input("LPG Gate Price (₹ / Litre equiv.)", value=35.8, step=0.5)
-        petchem_price = st.number_input("Petrochemicals PE/PP (₹ / Litre equiv.)", value=110.0, step=1.0)
-        petcoke_price = st.number_input("Petcoke / FO Gate Price (₹ / Litre)", value=42.0, step=0.5)
-
-    run_btn = st.button("Calculate GRM & Ask AI Economist", type="primary")
-
-with col2:
-    if run_btn:
-        LITRES_PER_BARREL = 159.0
-        prices = {
-            "Diesel (HSD)": diesel_price,
-            "Petrol (MS)": petrol_price,
-            "ATF (Jet Fuel)": atf_price,
-            "Naphtha": naphtha_price,
-            "LPG": lpg_price,
-            "Petrochemicals (PE/PP)": petchem_price,
-            "Petcoke/FO": petcoke_price,
-            "Fuel & Loss": 0.00
-        }
-
-        crude_cost_inr = crude_price_usd * usd_to_inr
-        total_revenue_inr = 0.0
-        breakdown = []
-
-        for product, yield_pct in active_yields.items():
-            litres = LITRES_PER_BARREL * yield_pct
-            rate = prices.get(product, 0.0)
-            val = litres * rate
-            total_revenue_inr += val
-            breakdown.append(f"- **{product}**: {yield_pct*100:.1f}% ({litres:.1f} L) @ ₹{rate:.2f}/L = **₹{val:,.2f}**")
-
-        grm_inr = total_revenue_inr - crude_cost_inr
-        grm_usd = grm_inr / usd_to_inr
-
-        net_margin_usd = grm_usd - opex_usd
-        net_margin_inr = net_margin_usd * usd_to_inr
-
-        st.subheader(f"Gross Refining Margin ({display_crude_name}): ₹{grm_inr:,.2f} / bbl (${grm_usd:.2f} / bbl)")
-        st.success(f"**Net Refining Margin (after \\${opex_usd:.2f}/bbl OpEx): ₹{net_margin_inr:,.2f} / bbl (\\${net_margin_usd:.2f} / bbl)**")
-        st.markdown("\n".join(breakdown))
-
-        prompt = f"""
-        You are a senior Indian refinery & petrochemical LP economist.
-        Crude/Config: {display_crude_name} | Cost: ${crude_price_usd}/bbl | OpEx: ${opex_usd}/bbl | FX: ₹{usd_to_inr}/$
-        Petrochemical (PE/PP) Yield: {active_yields.get('Petrochemicals (PE/PP)', 0)*100:.1f}%
-        Calculated GRM: ${grm_usd:.2f}/bbl | Net Refining Margin: ${net_margin_usd:.2f}/bbl.
-        In 3 short bullet points, comment on:
-        1. Commercial impact of polymer (PE/PP) integration vs. fuel-only refining on this Net Margin (${net_margin_usd:.2f}/bbl).
-        2. Key operational/metallurgical watchouts (e.g., sulfur/TAN corrosion in CDU/VDU, cracker furnace coking, or hydrotreating load) for {display_crude_name}.
-        """
-
-        with st.spinner("Consulting AI Refinery & Petchem Economist..."):
-            for model_name in ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemma-4-31b-it"]:
-                try:
-                    ai_response = client.models.generate_content(model=model_name, contents=prompt)
-                    clean_text = ai_response.text.replace("$", "\\$")
-                    st.info(f"**AI Economist Notes *(via {model_name})*:**\n\n{clean_text}")
-                    break
-                except Exception as e:
-                    time.sleep(2)
-
-st.divider()
-st.caption("⚠️ **Disclaimer:** Simulated product yields, Trade/Import Parity gate prices, polymer realization equivalents, and OpEx figures are approximate benchmarks intended for educational purposes and preliminary estimation only.")
