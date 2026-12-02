@@ -136,7 +136,7 @@ with col2:
             for model_name in ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemma-4-31b-it"]:
                 try:
                     ai_response = client.models.generate_content(model=model_name, contents=prompt)
-                    clean_text = ai_response.text.replace("$", "\\$")
+                    clean_text = ai_response.text.replace("$\\rightarrow$", "→").replace("\\rightarrow", "→").replace("$", "\\$")
                     st.info(f"**AI Economist Notes for {refinery_label.split(' (')[0]} *(via {model_name})*:**\n\n{clean_text}")
                     break
                 except Exception as e:
