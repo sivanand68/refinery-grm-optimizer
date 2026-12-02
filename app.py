@@ -39,29 +39,40 @@ crude_grades = {
     }
 }
 
-product_prices_inr = {
-    "Diesel (HSD)": 70.50, "Petrol (MS)": 70.00, "ATF (Jet Fuel)": 73.00,
-    "Naphtha": 53.00, "LPG": 35.80, "Petcoke/FO": 42.00, "Fuel & Loss": 0.00
-}
-
 col1, col2 = st.columns(2)
 with col1:
     crude_name = st.selectbox("Select Crude Grade", list(crude_grades.keys()))
     default_cost = crude_grades[crude_name]["crude_cost_usd"]
     crude_price_usd = st.number_input("Landed Crude Cost ($ / bbl)", value=float(default_cost), step=0.5)
-    opex_usd = st.number_input("Refinery OpEx ($ / bbl)", value=3.0, step=0.25)  # 👈 NEW: OpEx input box
+    opex_usd = st.number_input("Refinery OpEx ($ / bbl)", value=3.0, step=0.25)
     usd_to_inr = st.number_input("Exchange Rate (₹ per $)", value=94.5, step=0.1)
-    diesel_price = st.number_input("Diesel Gate Price (₹ / Litre)", value=70.5, step=0.5)
-    petrol_price = st.number_input("Petrol Gate Price (₹ / Litre)", value=70.0, step=0.5)
+    diesel_price = st.number_input("Diesel (HSD) Gate Price (₹ / Litre)", value=70.5, step=0.5)
+    petrol_price = st.number_input("Petrol (MS) Gate Price (₹ / Litre)", value=70.0, step=0.5)
+
+    # Collapsible box holding the remaining 4 product prices neatly
+    with st.expander("Adjust Secondary Product Gate Prices (ATF, Naphtha, LPG, Petcoke)"):
+        atf_price = st.number_input("ATF (Jet Fuel) Gate Price (₹ / Litre)", value=73.0, step=0.5)
+        naphtha_price = st.number_input("Naphtha Gate Price (₹ / Litre)", value=53.0, step=0.5)
+        lpg_price = st.number_input("LPG Gate Price (₹ / Litre equiv.)", value=35.8, step=0.5)
+        petcoke_price = st.number_input("Petcoke / FO Gate Price (₹ / Litre)", value=42.0, step=0.5)
+
     run_btn = st.button("Calculate GRM & Ask AI Economist", type="primary")
 
 with col2:
     if run_btn:
         LITRES_PER_BARREL = 159.0
         crude = crude_grades[crude_name]
-        prices = product_prices_inr.copy()
-        prices["Diesel (HSD)"] = diesel_price
-        prices["Petrol (MS)"] = petrol_price
+
+        # Build the complete price dictionary directly from all 6 input boxes
+        prices = {
+            "Diesel (HSD)": diesel_price,
+            "Petrol (MS)": petrol_price,
+            "ATF (Jet Fuel)": atf_price,
+            "Naphtha": naphtha_price,
+            "LPG": lpg_price,
+            "Petcoke/FO": petcoke_price,
+            "Fuel & Loss": 0.00
+        }
 
         crude_cost_inr = crude_price_usd * usd_to_inr
         total_revenue_inr = 0.0
@@ -77,7 +88,6 @@ with col2:
         grm_inr = total_revenue_inr - crude_cost_inr
         grm_usd = grm_inr / usd_to_inr
 
-        # 👈 NEW: Calculate Net Refining Margin after deducting OpEx
         net_margin_usd = grm_usd - opex_usd
         net_margin_inr = net_margin_usd * usd_to_inr
 
@@ -98,13 +108,11 @@ with col2:
             for model_name in ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemma-4-31b-it"]:
                 try:
                     ai_response = client.models.generate_content(model=model_name, contents=prompt)
-                    # Replace $ with \$ so Streamlit never mistakes currency for math equations!
                     clean_text = ai_response.text.replace("$", "\\$")
                     st.info(f"**AI Economist Notes *(via {model_name})*:**\n\n{clean_text}")
                     break
                 except Exception as e:
                     time.sleep(2)
 
-# 👈 NEW: Engineering disclaimer note at the bottom of the app
 st.divider()
 st.caption("⚠️ **Disclaimer:** Simulated product yields, Trade/Import Parity gate prices, and OpEx figures are approximate benchmarks intended for educational purposes and preliminary estimation only.")
