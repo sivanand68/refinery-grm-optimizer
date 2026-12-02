@@ -4,7 +4,7 @@ from google import genai
 
 st.set_page_config(page_title="Refinery AI GRM Optimizer", page_icon="🛢️", layout="wide")
 st.title("🛢️ Indian Refinery Crude Assay & AI GRM Optimizer")
-st.write("Select a crude slate and market prices to calculate GRM, Net Margin, and operational insights.")
+st.write("Select a preset crude slate or choose Custom Miscellaneous Crude to enter your own assay yields.")
 
 client = genai.Client(api_key=st.secrets["GEMINI_API_KEY"])
 
@@ -36,6 +36,10 @@ crude_grades = {
     "Mumbai_High_Indian_Sweet": {
         "crude_cost_usd": 95.00,
         "yields": {"Diesel (HSD)": 0.43, "Petrol (MS)": 0.25, "ATF (Jet Fuel)": 0.11, "Naphtha": 0.09, "LPG": 0.05, "Petcoke/FO": 0.03, "Fuel & Loss": 0.04}
+    },
+    "Custom_Miscellaneous_Crude": {
+        "crude_cost_usd": 90.00,
+        "yields": {"Diesel (HSD)": 0.40, "Petrol (MS)": 0.22, "ATF (Jet Fuel)": 0.10, "Naphtha": 0.08, "LPG": 0.05, "Petcoke/FO": 0.10, "Fuel & Loss": 0.05}
     }
 }
 
@@ -44,12 +48,44 @@ with col1:
     crude_name = st.selectbox("Select Crude Grade", list(crude_grades.keys()))
     default_cost = crude_grades[crude_name]["crude_cost_usd"]
     crude_price_usd = st.number_input("Landed Crude Cost ($ / bbl)", value=float(default_cost), step=0.5)
+
+    # Custom Crude Provision: Appears ONLY when Custom_Miscellaneous_Crude is selected
+    display_crude_name = crude_name
+    if crude_name == "Custom_Miscellaneous_Crude":
+        display_crude_name = st.text_input("Enter Custom Crude Name / Grade (for AI Analysis)", value="Abu Dhabi Murban Light")
+        st.info("Enter Custom Product Yields (% by volume — total must equal 100%):")
+        c1, c2 = st.columns(2)
+        with c1:
+            y_hsd = st.number_input("Diesel (HSD) Yield %", min_value=0.0, max_value=100.0, value=40.0, step=1.0)
+            y_ms = st.number_input("Petrol (MS) Yield %", min_value=0.0, max_value=100.0, value=22.0, step=1.0)
+            y_atf = st.number_input("ATF (Jet Fuel) Yield %", min_value=0.0, max_value=100.0, value=10.0, step=1.0)
+            y_nap = st.number_input("Naphtha Yield %", min_value=0.0, max_value=100.0, value=8.0, step=1.0)
+        with c2:
+            y_lpg = st.number_input("LPG Yield %", min_value=0.0, max_value=100.0, value=5.0, step=1.0)
+            y_fo = st.number_input("Petcoke / FO Yield %", min_value=0.0, max_value=100.0, value=10.0, step=1.0)
+            y_fl = st.number_input("Fuel & Loss %", min_value=0.0, max_value=100.0, value=5.0, step=1.0)
+
+        total_yield_pct = y_hsd + y_ms + y_atf + y_nap + y_lpg + y_fo + y_fl
+        if abs(total_yield_pct - 100.0) > 0.01:
+            st.warning(f"⚠️ Current Yield Total = **{total_yield_pct:.1f}%** (Please adjust so total equals 100.0%)")
+
+        active_yields = {
+            "Diesel (HSD)": y_hsd / 100.0,
+            "Petrol (MS)": y_ms / 100.0,
+            "ATF (Jet Fuel)": y_atf / 100.0,
+            "Naphtha": y_nap / 100.0,
+            "LPG": y_lpg / 100.0,
+            "Petcoke/FO": y_fo / 100.0,
+            "Fuel & Loss": y_fl / 100.0
+        }
+    else:
+        active_yields = crude_grades[crude_name]["yields"]
+
     opex_usd = st.number_input("Refinery OpEx ($ / bbl)", value=3.0, step=0.25)
     usd_to_inr = st.number_input("Exchange Rate (₹ per $)", value=94.5, step=0.1)
     diesel_price = st.number_input("Diesel (HSD) Gate Price (₹ / Litre)", value=70.5, step=0.5)
     petrol_price = st.number_input("Petrol (MS) Gate Price (₹ / Litre)", value=70.0, step=0.5)
 
-    # Collapsible box holding the remaining 4 product prices neatly
     with st.expander("Adjust Secondary Product Gate Prices (ATF, Naphtha, LPG, Petcoke)"):
         atf_price = st.number_input("ATF (Jet Fuel) Gate Price (₹ / Litre)", value=73.0, step=0.5)
         naphtha_price = st.number_input("Naphtha Gate Price (₹ / Litre)", value=53.0, step=0.5)
@@ -61,9 +97,6 @@ with col1:
 with col2:
     if run_btn:
         LITRES_PER_BARREL = 159.0
-        crude = crude_grades[crude_name]
-
-        # Build the complete price dictionary directly from all 6 input boxes
         prices = {
             "Diesel (HSD)": diesel_price,
             "Petrol (MS)": petrol_price,
@@ -78,12 +111,12 @@ with col2:
         total_revenue_inr = 0.0
         breakdown = []
 
-        for product, yield_pct in crude["yields"].items():
+        for product, yield_pct in active_yields.items():
             litres = LITRES_PER_BARREL * yield_pct
             rate = prices.get(product, 0.0)
             val = litres * rate
             total_revenue_inr += val
-            breakdown.append(f"- **{product}**: {yield_pct*100:.0f}% ({litres:.1f} L) @ ₹{rate:.2f}/L = **₹{val:,.2f}**")
+            breakdown.append(f"- **{product}**: {yield_pct*100:.1f}% ({litres:.1f} L) @ ₹{rate:.2f}/L = **₹{val:,.2f}**")
 
         grm_inr = total_revenue_inr - crude_cost_inr
         grm_usd = grm_inr / usd_to_inr
@@ -91,17 +124,17 @@ with col2:
         net_margin_usd = grm_usd - opex_usd
         net_margin_inr = net_margin_usd * usd_to_inr
 
-        st.subheader(f"Gross Refining Margin (GRM): ₹{grm_inr:,.2f} / bbl (${grm_usd:.2f} / bbl)")
+        st.subheader(f"Gross Refining Margin ({display_crude_name}): ₹{grm_inr:,.2f} / bbl (${grm_usd:.2f} / bbl)")
         st.success(f"**Net Refining Margin (after ${opex_usd:.2f}/bbl OpEx): ₹{net_margin_inr:,.2f} / bbl (${net_margin_usd:.2f} / bbl)**")
         st.markdown("\n".join(breakdown))
 
         prompt = f"""
         You are a senior Indian refinery LP & crude economist.
-        Crude: {crude_name} | Cost: ${crude_price_usd}/bbl | OpEx: ${opex_usd}/bbl | FX: ₹{usd_to_inr}/$
+        Crude: {display_crude_name} | Cost: ${crude_price_usd}/bbl | OpEx: ${opex_usd}/bbl | FX: ₹{usd_to_inr}/$
         Calculated GRM: ${grm_usd:.2f}/bbl | Net Refining Margin: ${net_margin_usd:.2f}/bbl.
         In 3 short bullet points, comment on:
         1. Commercial attractiveness of this Net Margin (${net_margin_usd:.2f}/bbl) for an Indian complex refinery.
-        2. Key operational/metallurgical watchouts (e.g., sulfur/TAN corrosion in CDU/VDU or hydrotreating load) for {crude_name}.
+        2. Key operational/metallurgical watchouts (e.g., sulfur/TAN corrosion in CDU/VDU or hydrotreating load) for {display_crude_name}.
         """
 
         with st.spinner("Consulting AI Refinery Economist..."):
