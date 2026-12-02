@@ -125,7 +125,7 @@ with col2:
         net_margin_inr = net_margin_usd * usd_to_inr
 
         st.subheader(f"Gross Refining Margin ({display_crude_name}): ₹{grm_inr:,.2f} / bbl (${grm_usd:.2f} / bbl)")
-        st.success(f"**Net Refining Margin (after ${opex_usd:.2f}/bbl OpEx): ₹{net_margin_inr:,.2f} / bbl (${net_margin_usd:.2f} / bbl)**")
+        st.success(f"**Net Refining Margin (after \\${opex_usd:.2f}/bbl OpEx): ₹{net_margin_inr:,.2f} / bbl (\\${net_margin_usd:.2f} / bbl)**")
         st.markdown("\n".join(breakdown))
 
         prompt = f"""
