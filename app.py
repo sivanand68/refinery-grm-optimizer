@@ -121,14 +121,16 @@ with col2:
         You are a senior Indian refinery & petrochemical LP economist.
         Processing Refinery: {refinery_label} | Configuration & Logistics: {refinery_context}
         Crude/Config: {display_crude_name} | Cost: ${crude_price_usd}/bbl | OpEx: ${opex_usd}/bbl | FX: ₹{usd_to_inr}/$
-        Petrochemical (PE/PP) Yield: {active_yields.get('Petrochemicals (PE/PP)', 0)*100:.1f}% | Petcoke/FO Yield: {active_yields.get('Petcoke/FO', 0)*100:.1f}%
+        Current Yields: Diesel {active_yields.get('Diesel (HSD)', 0)*100:.0f}%, Petrol {active_yields.get('Petrol (MS)', 0)*100:.0f}%, ATF {active_yields.get('ATF (Jet Fuel)', 0)*100:.0f}%, Naphtha {active_yields.get('Naphtha', 0)*100:.0f}%, LPG {active_yields.get('LPG', 0)*100:.0f}%, Petchem (PE/PP) {active_yields.get('Petrochemicals (PE/PP)', 0)*100:.0f}%, Petcoke/FO {active_yields.get('Petcoke/FO', 0)*100:.0f}%.
         Calculated GRM: ${grm_usd:.2f}/bbl | Net Refining Margin: ${net_margin_usd:.2f}/bbl.
-        In 3 concise bullet points tailored specifically to {refinery_label.split(' (')[0]}, evaluate:
-        1. Refinery-Crude Fit & Logistics (hardware match and coastal vs. inland pipeline constraints).
-        2. Net Margin Attractiveness (${net_margin_usd:.2f}/bbl) and product evacuation.
-        3. Specific metallurgy/corrosion watchouts (sulfidic, TAN/naphthenic acid, or hydrotreating load).
+        In 4 concise bullet points tailored specifically to {refinery_label.split(' (')[0]}, evaluate:
+        1. Refinery-Crude Fit & Logistics: Hardware match and coastal vs. inland pipeline constraints.
+        2. LP Yield Optimization Recommendation: Suggest specific yield shifts based on {refinery_label.split(' (')[0]}'s secondary units (e.g., routing Naphtha/LPG to a Cracker/DFCU for PE/PP polymers if 0%, or upgrading FO in a Delayed Coker) and estimate the exact +USD/bbl GRM uplift so the user can test those adjusted yields.
+        3. Net Margin Attractiveness (${net_margin_usd:.2f}/bbl) and product evacuation.
+        4. Specific metallurgy/corrosion watchouts (sulfidic, TAN/naphthenic acid, or hydrotreating load).
         """
 
+        
         with st.spinner(f"Consulting AI Economist for {refinery_label.split(' (')[0]}..."):
             for model_name in ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemma-4-31b-it"]:
                 try:
