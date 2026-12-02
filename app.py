@@ -20,7 +20,7 @@ indian_refineries = {
     "Mangalore Refinery / MRPL (Coastal Karnataka - High NCI & Aromatic)": "West Coast port-based, complex configuration with Delayed Coker, Hydrocrackers, PFCCU, and Aromatic complex.",
     "Visakhapatnam Refinery (Coastal Andhra - Upgraded High NCI)": "East Coast port-based, modernized high-complexity configuration with Slurry Hydrocracking / Residue Upgradation.",
     "Koyali / Gujarat Refinery (Inland Gujarat - High NCI)": "Inland western India, high complexity with Hydrocracker, Delayed Coker, and LAB/petchem integration.",
-    "Chennai / Manali Refinery - CPCL (Coastal Tamil Nadu - Medium NCI)": "East Coast port-based (North Chennai), medium complexity (~9.5 NCI) with Hydrocracker and FCC, historically suited for light-to-medium crudes.",
+    "Chennai / Manali Refinery - CPCL (Coastal Tamil Nadu - Medium NCI)": "East Coast port-based (North Chennai), medium complexity (~9.5 NCI) with Hydrocracker, FCC, and a small Propylene Recovery Unit (PRU) ONLY — NO steam cracker and NO PE/PP polymer plants.",
     "Nagapattinam / Cauvery Basin Refinery (Coastal Tamil Nadu - Expanding Complex)": "East Coast Tamil Nadu (Nagapattinam), undergoing major greenfield expansion into a 9 MMTPA modern complex refinery with Residue Upgradation and Polypropylene (PP) petchem integration.",
     "Assam Refineries - Numaligarh / NRL, Digboi, Guwahati & Bongaigaon (Inland Northeast)": "Inland Northeast India, traditionally processing sweet/waxy Assam crude (low sulfur, high pour point/wax) with Hydrocrackers/Delayed Cokers; NRL expanding via Paradip-Numaligarh imported crude pipeline.",
     "Bina Refinery (Inland Madhya Pradesh - High NCI)": "Inland central India (crude via Vadinar-Bina pipeline), high complexity (~11.5 NCI) with Delayed Coker and Hydrocracker.",
@@ -128,6 +128,7 @@ with col2:
         2. LP Yield Optimization Recommendation: Suggest specific yield shifts based on {refinery_label.split(' (')[0]}'s secondary units (e.g., routing Naphtha/LPG to a Cracker/DFCU for PE/PP polymers if 0%, or upgrading FO in a Delayed Coker) and estimate the exact +USD/bbl GRM uplift so the user can test those adjusted yields.
         3. Net Margin Attractiveness (${net_margin_usd:.2f}/bbl) and product evacuation.
         4. Specific metallurgy/corrosion watchouts (sulfidic, TAN/naphthenic acid, or hydrotreating load).
+        "CAUTION: Only recommend PE/PP polymer yields if the refinery has a Cracker/DFCU and PE/PP units; otherwise, flag that the refinery lacks PE/PP polymer units and advise the user to set PE/PP yield to 0%."
         """
 
         
